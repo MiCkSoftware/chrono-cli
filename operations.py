@@ -1,32 +1,36 @@
-"""Opérations Chronodrive communes à la CLI et au serveur MCP."""
+"""Chronodrive command execution and output formatting."""
 
 import json
 
+import client as cd
+
 
 def run_operation(name: str, args: dict) -> tuple[str, int]:
-    import client as cd
-
     if name == "auth":
-        session = cd.renew_session()
-        return f"Authentifié — cart: {session['cart_id']}", 0
+        from browser_auth import authenticate
 
-    if name == "get_cart":
-        session = cd.ensure_session()
+        store = args["store"]
+        session = authenticate(str(store) if store is not None else None)
+        return f"Signed in for store {session['store_id']}.", 0
+
+    if name == "list":
+        return json.dumps(cd.list_stores(), ensure_ascii=False, indent=2), 0
+
+    session = cd.load_session()
+    if name == "cart":
         items = cd.get_cart(session)
         if not items:
-            return "Panier vide.", 0
+            return "The cart is empty.", 0
         total = sum(float(i["price"].rstrip("€")) * i["quantity"] for i in items if i.get("price"))
         return json.dumps({"items": items, "total": f"{total:.2f}€"}, ensure_ascii=False, indent=2), 0
 
-    if name == "reset_cart":
-        session = cd.ensure_session()
+    if name == "clear":
         removed, failed = cd.reset_cart(session)
-        return f"Panier vidé : {removed} supprimé(s), {failed} échec(s)", int(failed > 0)
+        return f"Removed {removed} cart item(s), {failed} failed.", int(failed > 0)
 
     if name == "search":
         query   = args["query"]
         top_n   = int(args.get("top_n", 5))
-        session = cd.ensure_session()
         products = cd.search_products(query, session)
         if not products:
             return json.dumps({"query": query, "results": []}, ensure_ascii=False), 0
@@ -55,17 +59,15 @@ def run_operation(name: str, args: dict) -> tuple[str, int]:
             })
         return json.dumps({"query": query, "results": results}, ensure_ascii=False, indent=2), 0
 
-    if name == "add_to_cart":
+    if name == "add":
         product_id = args["product_id"]
         quantity   = int(args["quantity"])
-        session    = cd.ensure_session()
         ok = cd.add_item_to_cart(product_id, quantity, session)
-        return ("Ajouté au panier.", 0) if ok else ("Échec de l'ajout.", 1)
+        return ("Added to the cart.", 0) if ok else ("Could not add the product.", 1)
 
-    if name == "remove_from_cart":
+    if name == "remove":
         product_id = args["product_id"]
-        session    = cd.ensure_session()
         ok = cd.remove_item_from_cart(product_id, session)
-        return ("Supprimé du panier.", 0) if ok else ("Échec de la suppression.", 1)
+        return ("Removed from the cart.", 0) if ok else ("Could not remove the product.", 1)
 
-    return f"Tool inconnu: {name}", 1
+    return f"Unknown command ({name})", 1

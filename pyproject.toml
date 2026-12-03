@@ -1,20 +1,18 @@
 [project]
-name = "chronodrive-mcp"
+name = "chrono-cli"
 version = "0.1.0"
-description = "Command-line interface and MCP server for Chronodrive"
+description = "Command-line interface for Chronodrive"
 requires-python = ">=3.11"
 dependencies = [
-    "mcp>=1.0.0",
+    "playwright>=1.50",
     "requests>=2.31.0",
-    "python-dotenv>=1.0.0",
 ]
 
 [project.scripts]
-chronodrive-mcp = "server:main"
 chrono-cli = "cli:main"
 
 [tool.setuptools]
-py-modules = ["cli", "client", "operations", "server"]
+py-modules = ["cli", "client", "operations", "browser_auth"]
 
 [build-system]
 requires = ["setuptools>=61"]
