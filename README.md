@@ -1,8 +1,36 @@
-# chronodrive-mcp
+# chrono-cli
 
-An [MCP](https://modelcontextprotocol.io) server that exposes [Chronodrive](https://www.chronodrive.com) grocery cart management as tools for any MCP-compatible LLM.
+Fork de [chronodrive-mcp](https://github.com/y-vex/chronodrive-mcp) pour gérer un panier Chronodrive depuis le terminal. Le serveur MCP reste disponible.
 
-Search products, add them to your cart, and reset it — all from a conversation with your AI assistant.
+## Installation
+
+Python 3.11 ou supérieur et un compte Chronodrive sont requis.
+
+```sh
+git clone https://github.com/MiCkSoftware/chrono-cli.git
+cd chrono-cli
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -e .
+cp .env.example .env
+```
+
+Renseignez `CHRONODRIVE_EMAIL`, `CHRONODRIVE_PASSWORD` et `CHRONODRIVE_STORE_ID` dans `.env`. L'identifiant du magasin figure dans l'URL de Chronodrive (`/store/XXXX`). La CLI lit le fichier `.env` du répertoire courant. Depuis un autre dossier, utilisez `chrono-cli --env-file /chemin/vers/.env cart` ou exportez les variables d'environnement.
+
+## Commandes
+
+```sh
+chrono-cli search "tomates cerises" --limit 5
+chrono-cli cart
+chrono-cli add ID_PRODUIT 2
+chrono-cli remove ID_PRODUIT
+chrono-cli clear --yes
+chrono-cli auth
+```
+
+Utilisez le champ `productId` d'un résultat de recherche pour ajouter ou retirer un produit. La quantité par défaut est 1. Les recherches et les paniers contenant des articles sont affichés en JSON. Un code de sortie non nul signale une erreur.
+
+## Serveur MCP
 
 ## Tools
 

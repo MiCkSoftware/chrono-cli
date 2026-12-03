@@ -51,10 +51,6 @@ def _load_frontend_config() -> dict:
     return config
 
 _FRONTEND = _load_frontend_config()
-API_KEY_CUSTOMER = _FRONTEND["customer"]
-API_KEY_CART_ADD = _FRONTEND["cart"]
-API_KEY_SEARCH   = _FRONTEND["search"]
-CONNECT_CLIENT   = _FRONTEND["client_id"]
 
 BASE_HEADERS = {
     "User-Agent":              "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
@@ -82,7 +78,7 @@ def authenticate() -> dict:
     s = requests.Session()
 
     login_r = s.post(f"{CONNECT_BASE}/identity/v1/password/login", json={
-        "client_id": CONNECT_CLIENT, "scope": CONNECT_SCOPE,
+        "client_id": _FRONTEND["client_id"], "scope": CONNECT_SCOPE,
         "email": EMAIL, "password": PASSWORD,
     }, timeout=15)
     login_r.raise_for_status()
@@ -92,7 +88,7 @@ def authenticate() -> dict:
     auth_r = s.get(f"{CONNECT_BASE}/oauth/authorize",
         headers={"Origin": "https://www.chronodrive.com", "Referer": "https://www.chronodrive.com/"},
         params={
-            "client_id": CONNECT_CLIENT, "response_type": "code",
+            "client_id": _FRONTEND["client_id"], "response_type": "code",
             "nonce": str(secrets.randbelow(10**10)), "persistent": "true",
             "redirect_uri": "https://www.chronodrive.com",
             "scope": CONNECT_SCOPE, "response_mode": "web_message",
@@ -103,14 +99,14 @@ def authenticate() -> dict:
     code = re.search(r'"code"\s*:\s*"([^"]+)"', auth_r.text).group(1)
 
     token_r = s.post(f"{CONNECT_BASE}/oauth/token", json={
-        "client_id": CONNECT_CLIENT, "grant_type": "authorization_code",
+        "client_id": _FRONTEND["client_id"], "grant_type": "authorization_code",
         "code_verifier": verifier, "code": code,
         "redirect_uri": "https://www.chronodrive.com",
     }, timeout=15)
     token_r.raise_for_status()
     bearer = token_r.json()["access_token"]
 
-    hdrs = {**BASE_HEADERS, "Authorization": f"Bearer {bearer}", "x-api-key": API_KEY_CUSTOMER}
+    hdrs = {**BASE_HEADERS, "Authorization": f"Bearer {bearer}", "x-api-key": _FRONTEND["customer"]}
     customer_id = str(requests.get("https://api.chronodrive.com/v1/customers/me",
                                    headers=hdrs, timeout=15).json().get("id", ""))
 
@@ -130,6 +126,13 @@ def authenticate() -> dict:
     SESSION_FILE.write_text(json.dumps(session, indent=2))
     return session
 
+def renew_session() -> dict:
+    """Refresh frontend configuration and authenticate again."""
+    _CONFIG_CACHE_FILE.unlink(missing_ok=True)
+    _FRONTEND.update(_load_frontend_config())
+    return authenticate()
+
+
 def _load_session() -> dict:
     if SESSION_FILE.exists():
         return json.loads(SESSION_FILE.read_text())
@@ -144,7 +147,7 @@ def _session_headers(session: dict, api_key: str) -> dict:
 def ensure_session() -> dict:
     """Return valid session, re-authenticating transparently on 401."""
     session = _load_session()
-    hdrs = _session_headers(session, API_KEY_CUSTOMER)
+    hdrs = _session_headers(session, _FRONTEND["customer"])
     r = requests.get("https://api.chronodrive.com/v1/customers/me", headers=hdrs, timeout=10)
     if r.status_code == 401:
         session = authenticate()
@@ -157,7 +160,7 @@ def search_products(query: str, session: dict) -> list[dict]:
     hdrs = {
         **BASE_HEADERS,
         "Authorization": f"Bearer {session['bearer']}",
-        "X-Api-Key": API_KEY_SEARCH,
+        "X-Api-Key": _FRONTEND["search"],
         "X-Kamino-User-Consent": "true",
         "X-Kamino-User-Id": session.get("customer_id", ""),
     }
@@ -177,7 +180,7 @@ def search_products(query: str, session: dict) -> list[dict]:
 
 def add_item_to_cart(product_id: str, quantity: int, session: dict) -> bool:
     cart_id = session["cart_id"]
-    hdrs = _session_headers(session, API_KEY_CART_ADD)
+    hdrs = _session_headers(session, _FRONTEND["cart"])
     payload = {"content": [{"clientOrigin": "WEB|SEARCH|TG|/promotions",
                              "productId": product_id,
                              "quantity": quantity}],
@@ -191,14 +194,14 @@ def add_item_to_cart(product_id: str, quantity: int, session: dict) -> bool:
 
 def remove_item_from_cart(product_id: str, session: dict) -> bool:
     cart_id = session["cart_id"]
-    hdrs = _session_headers(session, API_KEY_CART_ADD)
+    hdrs = _session_headers(session, _FRONTEND["cart"])
     r = requests.delete(f"https://api.chronodrive.com/v1/carts/{cart_id}/items/{product_id}",
                         headers=hdrs, timeout=15)
     return r.ok
 
 def get_cart(session: dict) -> list[dict]:
     cart_id = session["cart_id"]
-    hdrs = _session_headers(session, API_KEY_CART_ADD)
+    hdrs = _session_headers(session, _FRONTEND["cart"])
     r = requests.get(f"https://api.chronodrive.com/v1/carts/{cart_id}",
                      headers=hdrs, timeout=15)
     r.raise_for_status()
@@ -220,7 +223,7 @@ def get_cart(session: dict) -> list[dict]:
 
 def reset_cart(session: dict) -> tuple[int, int]:
     cart_id = session["cart_id"]
-    hdrs = _session_headers(session, API_KEY_CART_ADD)
+    hdrs = _session_headers(session, _FRONTEND["cart"])
     r = requests.get(f"https://api.chronodrive.com/v1/carts/{cart_id}",
                      headers=hdrs, timeout=15)
     r.raise_for_status()

@@ -1,7 +1,7 @@
 [project]
 name = "chronodrive-mcp"
 version = "0.1.0"
-description = "MCP server for Chronodrive grocery cart automation"
+description = "Command-line interface and MCP server for Chronodrive"
 requires-python = ">=3.11"
 dependencies = [
     "mcp>=1.0.0",
@@ -11,3 +11,11 @@ dependencies = [
 
 [project.scripts]
 chronodrive-mcp = "server:main"
+chrono-cli = "cli:main"
+
+[tool.setuptools]
+py-modules = ["cli", "client", "operations", "server"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
