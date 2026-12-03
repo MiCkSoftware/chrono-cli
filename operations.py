@@ -1,6 +1,10 @@
 """Execute Chronodrive commands and return structured results."""
 
+from urllib.parse import urljoin, urlsplit
+
 import client as cd
+
+PRODUCT_IMAGE_BASE = "https://static1.chronodrive.com/"
 
 
 def run_operation(name: str, args: dict) -> tuple[list | dict, int]:
@@ -44,6 +48,14 @@ def run_operation(name: str, args: dict) -> tuple[list | dict, int]:
                     "french":  flags.get("isFrench", False),
                 },
             })
+            if args.get("image"):
+                thumbnails = (p.get("images") or {}).get("thumbnails") or []
+                image_url = urljoin(PRODUCT_IMAGE_BASE, thumbnails[0]) if thumbnails and thumbnails[0] else None
+                if image_url:
+                    url = urlsplit(image_url)
+                    if url.scheme != "https" or url.netloc != "static1.chronodrive.com":
+                        image_url = None
+                results[-1]["imageUrl"] = image_url
         return {"query": query, "results": results}, 0
 
     if name == "add":

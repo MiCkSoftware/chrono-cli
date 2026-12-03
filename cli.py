@@ -2,10 +2,13 @@
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 import warnings
 from getpass import GetPassWarning, getpass
 
+import requests
 from requests.exceptions import HTTPError, RequestException
 from rich.console import Console
 from rich.table import Table
@@ -58,6 +61,28 @@ def render_result(console: Console, command: str, result: list | dict) -> None:
                 Text(stock), Text(flags or "—"),
             )
         console.print(table)
+        if "imageUrl" in result["results"][0]:
+            chafa = shutil.which("chafa") if console.is_terminal else None
+            for product in result["results"]:
+                image_url = product["imageUrl"]
+                console.print(Text(f'{product["name"]} ({product["productId"]})', style="bold"))
+                if not image_url:
+                    console.print("No product image available.")
+                    continue
+                if chafa:
+                    try:
+                        response = requests.get(image_url, timeout=8)
+                        response.raise_for_status()
+                        console.file.flush()
+                        subprocess.run(
+                            [chafa, f"--size={min(32, console.width)}x14", "--animate=off", "-"],
+                            input=response.content, stdout=console.file, stderr=subprocess.DEVNULL,
+                            timeout=12, check=True,
+                        )
+                        continue
+                    except (RequestException, OSError, subprocess.SubprocessError):
+                        pass
+                console.print(Text(image_url))
     elif command == "cart":
         if not result["items"]:
             console.print("The cart is empty.")
@@ -104,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
     search = commands.add_parser("search", parents=[output_options], help="Search for products")
     search.add_argument("query", help="Search term")
     search.add_argument("--limit", dest="top_n", type=positive_integer, default=5)
+    search.add_argument("--image", action="store_true", help="Show product thumbnails or include their URLs in JSON")
 
     add = commands.add_parser("add", parents=[output_options], help="Add a product to your cart")
     add.add_argument("product_id")

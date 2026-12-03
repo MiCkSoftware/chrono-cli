@@ -38,6 +38,15 @@ chrono-cli clear --yes
 
 Use the `productId` from the search results when adding or removing items. The default quantity is one. Failures produce a nonzero exit status.
 
+### Product images
+
+```sh
+chrono-cli search "tomates cerises" --limit 3 --image
+chrono-cli search "tomates cerises" --limit 3 --image --json
+```
+
+With [Chafa](https://hpjansson.org/chafa/) installed, the first command shows thumbnails in the terminal. Chafa selects a supported graphics protocol such as Sixel, Kitty or iTerm2, with ANSI art as a fallback. On macOS, install it with `brew install chafa`. The CLI prints image URLs when redirected, when Chafa is unavailable, or when an image cannot be rendered. The JSON form adds `imageUrl` to each result (`null` when unavailable) and skips image downloads.
+
 ## Output for scripts and agents
 
 Commands display Rich tables or status messages by default. Pass `--json` for JSON on stdout. Store listings are arrays, searches return `query` and `results`, and carts return `items` and `total`, including for an empty cart. Prompts and errors go to stderr. Check the exit status before using the result.
