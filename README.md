@@ -49,7 +49,7 @@ Search shows one card per product. With `--image`, each thumbnail appears direct
 
 ## Output for scripts and agents
 
-Commands display Rich cards, tables, or status messages by default. Pass `--json` for JSON on stdout. Store listings are arrays, searches return `query` and `results`, and carts return `items` and `total`, including for an empty cart. Prompts and errors go to stderr. Check the exit status before using the result.
+Commands display Rich cards, tables, or status messages by default. Pass `--json` for JSON on stdout. Store listings are arrays, searches return `query` and `results` with a `description` for each product (`null` when unavailable), and carts return `items` and `total`, including for an empty cart. Prompts and errors go to stderr. Check the exit status before using the result.
 
 ```sh
 chrono-cli list cesson --json

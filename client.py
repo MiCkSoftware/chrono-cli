@@ -5,6 +5,7 @@ import hashlib
 import json
 import re
 import secrets
+from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
@@ -190,6 +191,27 @@ def search_products(query: str, session: dict) -> list[dict]:
     r.raise_for_status()
     return r.json().get("content", [])
 
+
+
+def product_descriptions(products: list[dict], session: dict) -> list[str | None]:
+    if not products:
+        return []
+    headers = _session_headers(session, "search")
+
+    def get_description(product: dict) -> str | None:
+        description = (product.get("descriptions") or {}).get("ecology")
+        product_id = str(product.get("id") or "")
+        if not description and product_id.isdecimal():
+            try:
+                response = requests.get(f"{API_URL}/v1/products/{product_id}", headers=headers, timeout=5)
+                response.raise_for_status()
+                description = (response.json().get("descriptions") or {}).get("ecology")
+            except requests.RequestException:
+                return None
+        return (description.strip() or None) if isinstance(description, str) else None
+
+    with ThreadPoolExecutor(max_workers=5) as executor:
+        return list(executor.map(get_description, products))
 
 
 # ── Cart operations ────────────────────────────────────────────────────────────

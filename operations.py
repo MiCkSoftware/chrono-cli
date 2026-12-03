@@ -24,9 +24,10 @@ def run_operation(name: str, args: dict) -> tuple[list | dict, int]:
     if name == "search":
         query   = args["query"]
         top_n   = int(args.get("top_n", 5))
-        products = cd.search_products(query, session)
+        products = cd.search_products(query, session)[:top_n]
+        descriptions = cd.product_descriptions(products, session)
         results = []
-        for p in products[:top_n]:
+        for p, description in zip(products, descriptions):
             labels = p.get("labels") or {}
             prices = p.get("prices") or {}
             flags  = p.get("flags") or {}
@@ -35,6 +36,7 @@ def run_operation(name: str, args: dict) -> tuple[list | dict, int]:
             results.append({
                 "name":           labels.get("productLabel", "").strip(),
                 "productId":      str(p.get("id") or ""),
+                "description":    description,
                 "brand":          labels.get("brandLabel", "").strip(),
                 "size":           labels.get("unitQuantityLabel", ""),
                 "price":          f"{float(price):.2f}€" if price else None,

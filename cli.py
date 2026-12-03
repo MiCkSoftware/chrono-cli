@@ -11,7 +11,7 @@ from getpass import GetPassWarning, getpass
 import requests
 from requests.exceptions import HTTPError, RequestException
 from rich.console import Console
-from rich.panel import Panel
+from rich.rule import Rule
 from rich.table import Table
 from rich.text import Text
 
@@ -47,23 +47,26 @@ def render_result(console: Console, command: str, result: list | dict) -> None:
         products = result["results"]
         chafa = shutil.which("chafa") if "imageUrl" in products[0] and console.is_terminal else None
         for product in products:
-            details = Text(product["name"], style="bold")
-            brand_and_size = " · ".join(filter(None, (product["brand"], product["size"])))
-            if brand_and_size:
-                details.append(f"\n{brand_and_size}")
-            price = product["price"] or "Price unavailable"
-            details.append(f"\n{price}", style="bold green")
-            if product["pricePerKg"]:
-                details.append(f' · {product["pricePerKg"]}')
+            console.print(Rule(Text(product["name"], style="bold"), align="left", style="dim"))
             stock = product["stock"].replace("_", " ").capitalize()
-            details.append(f'\n{stock} ({product["remainingStock"]})')
             flags = ", ".join(flag for flag, enabled in product["flags"].items() if enabled)
-            if flags:
-                details.append(f" · {flags}")
-            console.print(Panel(
-                details, title=Text(f'Product {product["productId"]}', style="cyan"),
-                title_align="left", border_style="dim", width=min(72, console.width),
-            ))
+            fields = (
+                ("ID", product["productId"]),
+                ("Brand", product["brand"]),
+                ("Size", product["size"]),
+                ("Price", product["price"] or "Unavailable"),
+                ("Unit price", product["pricePerKg"]),
+                ("Stock", f'{stock} ({product["remainingStock"]})'),
+                ("Flags", flags),
+            )
+            details = Text("  ·  ").join(
+                Text.assemble((f"{label} ", "dim"), (value, "bold green" if label == "Price" else ""))
+                for label, value in fields
+                if value
+            )
+            console.print(details)
+            if product["description"]:
+                console.print(Text.assemble(("Description ", "dim"), product["description"]))
 
             if "imageUrl" not in product:
                 continue
