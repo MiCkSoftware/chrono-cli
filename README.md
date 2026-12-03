@@ -45,11 +45,11 @@ chrono-cli search "tomates cerises" --limit 3 --image
 chrono-cli search "tomates cerises" --limit 3 --image --json
 ```
 
-With [Chafa](https://hpjansson.org/chafa/) installed, the first command shows thumbnails in the terminal. Chafa selects a supported graphics protocol such as Sixel, Kitty or iTerm2, with ANSI art as a fallback. On macOS, install it with `brew install chafa`. The CLI prints image URLs when redirected, when Chafa is unavailable, or when an image cannot be rendered. The JSON form adds `imageUrl` to each result (`null` when unavailable) and skips image downloads.
+Search shows one card per product. With `--image`, each thumbnail appears directly below its product card. [Chafa](https://hpjansson.org/chafa/) is optional and is only needed to render thumbnails in the terminal. Chafa selects a supported graphics protocol such as Sixel, Kitty or iTerm2, with ANSI art as a fallback. On macOS, install it with `brew install chafa`. The CLI prints image URLs when redirected, when Chafa is unavailable, or when an image cannot be rendered. The JSON form adds `imageUrl` to each result (`null` when unavailable) and skips image downloads.
 
 ## Output for scripts and agents
 
-Commands display Rich tables or status messages by default. Pass `--json` for JSON on stdout. Store listings are arrays, searches return `query` and `results`, and carts return `items` and `total`, including for an empty cart. Prompts and errors go to stderr. Check the exit status before using the result.
+Commands display Rich cards, tables, or status messages by default. Pass `--json` for JSON on stdout. Store listings are arrays, searches return `query` and `results`, and carts return `items` and `total`, including for an empty cart. Prompts and errors go to stderr. Check the exit status before using the result.
 
 ```sh
 chrono-cli list cesson --json

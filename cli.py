@@ -11,6 +11,7 @@ from getpass import GetPassWarning, getpass
 import requests
 from requests.exceptions import HTTPError, RequestException
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 from rich.text import Text
 
@@ -43,46 +44,47 @@ def render_result(console: Console, command: str, result: list | dict) -> None:
         if not result["results"]:
             console.print(f'No products found for "{result["query"]}".')
             return
-        table = Table()
-        table.add_column("Product ID", style="cyan", no_wrap=True)
-        table.add_column("Product")
-        table.add_column("Size")
-        table.add_column("Price", justify="right", no_wrap=True)
-        table.add_column("Unit price", justify="right", no_wrap=True)
-        table.add_column("Stock", justify="right")
-        table.add_column("Flags")
-        for product in result["results"]:
-            name = " · ".join(filter(None, (product["name"], product["brand"])))
-            stock = f'{product["stock"].replace("_", " ").lower()} ({product["remainingStock"]})'
+        products = result["results"]
+        chafa = shutil.which("chafa") if "imageUrl" in products[0] and console.is_terminal else None
+        for product in products:
+            details = Text(product["name"], style="bold")
+            brand_and_size = " · ".join(filter(None, (product["brand"], product["size"])))
+            if brand_and_size:
+                details.append(f"\n{brand_and_size}")
+            price = product["price"] or "Price unavailable"
+            details.append(f"\n{price}", style="bold green")
+            if product["pricePerKg"]:
+                details.append(f' · {product["pricePerKg"]}')
+            stock = product["stock"].replace("_", " ").capitalize()
+            details.append(f'\n{stock} ({product["remainingStock"]})')
             flags = ", ".join(flag for flag, enabled in product["flags"].items() if enabled)
-            table.add_row(
-                Text(product["productId"]), Text(name), Text(product["size"]),
-                Text(product["price"] or "—"), Text(product["pricePerKg"] or "—"),
-                Text(stock), Text(flags or "—"),
-            )
-        console.print(table)
-        if "imageUrl" in result["results"][0]:
-            chafa = shutil.which("chafa") if console.is_terminal else None
-            for product in result["results"]:
-                image_url = product["imageUrl"]
-                console.print(Text(f'{product["name"]} ({product["productId"]})', style="bold"))
-                if not image_url:
-                    console.print("No product image available.")
+            if flags:
+                details.append(f" · {flags}")
+            console.print(Panel(
+                details, title=Text(f'Product {product["productId"]}', style="cyan"),
+                title_align="left", border_style="dim", width=min(72, console.width),
+            ))
+
+            if "imageUrl" not in product:
+                continue
+            image_url = product["imageUrl"]
+            if not image_url:
+                console.print("No product image available.", style="dim")
+                continue
+            if chafa:
+                try:
+                    response = requests.get(image_url, timeout=8)
+                    response.raise_for_status()
+                    console.file.flush()
+                    subprocess.run(
+                        [chafa, f"--size={min(32, console.width)}x14", "--animate=off", "-"],
+                        input=response.content, stdout=console.file, stderr=subprocess.DEVNULL,
+                        timeout=12, check=True,
+                    )
                     continue
-                if chafa:
-                    try:
-                        response = requests.get(image_url, timeout=8)
-                        response.raise_for_status()
-                        console.file.flush()
-                        subprocess.run(
-                            [chafa, f"--size={min(32, console.width)}x14", "--animate=off", "-"],
-                            input=response.content, stdout=console.file, stderr=subprocess.DEVNULL,
-                            timeout=12, check=True,
-                        )
-                        continue
-                    except (RequestException, OSError, subprocess.SubprocessError):
-                        pass
-                console.print(Text(image_url))
+                except (RequestException, OSError, subprocess.SubprocessError):
+                    pass
+            console.print(Text(image_url))
     elif command == "cart":
         if not result["items"]:
             console.print("The cart is empty.")
