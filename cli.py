@@ -41,7 +41,8 @@ def main(argv: list[str] | None = None) -> int:
     clear.add_argument("--yes", action="store_true", required=True, help="Confirm that you want to empty your cart")
     auth = commands.add_parser("auth", help="Sign in with your Chronodrive account")
     auth.add_argument("--store", type=positive_integer, metavar="ID", help="Pickup store ID from chrono-cli list")
-    commands.add_parser("list", help="List Chronodrive stores and their IDs")
+    stores = commands.add_parser("list", help="List Chronodrive stores and their IDs")
+    stores.add_argument("query", nargs="*", help="Filter by store name or ID")
 
     arguments = vars(parser.parse_args(argv))
     command = arguments.pop("command")

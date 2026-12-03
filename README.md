@@ -18,10 +18,11 @@ pip install -e .
 
 ```sh
 chrono-cli list
+chrono-cli list cesson
 chrono-cli auth --store 1031
 ```
 
-`list` returns the names and IDs from the [public Chronodrive store directory](https://www.chronodrive.com/magasins-chronodrive) as JSON. It works before sign-in.
+`list` returns the names and IDs from the [public Chronodrive store directory](https://www.chronodrive.com/magasins-chronodrive) as JSON. It works before sign-in. Add a name or store ID to filter the results. Name matching ignores case and accents.
 
 `auth` prompts for your Chronodrive email and hides the password as you type. If you omit `--store`, it prompts for a pickup store ID. Your credentials are used for that sign-in and are never saved. The CLI caches the bearer token, store and customer ID in `~/.chrono-cli/session.json` with owner-only permissions. Run `chrono-cli auth` again to renew an expired session or select a different store.
 

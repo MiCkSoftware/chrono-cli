@@ -9,6 +9,7 @@ from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from unicodedata import combining, normalize
 
 import requests
 
@@ -56,7 +57,11 @@ class StoreDirectory(HTMLParser):
             self.store_id = None
 
 
-def list_stores() -> list[dict]:
+def _store_search_text(value: str) -> str:
+    return "".join(char for char in normalize("NFD", value.casefold()) if not combining(char))
+
+
+def list_stores(query: str = "") -> list[dict]:
     response = requests.get(f"{HOME_URL}/magasins-chronodrive", headers=BASE_HEADERS, timeout=15)
     response.raise_for_status()
     directory = StoreDirectory()
@@ -64,9 +69,11 @@ def list_stores() -> list[dict]:
     directory.close()
     if not directory.stores:
         raise ValueError("Chronodrive store directory is empty")
+    query = _store_search_text(query.strip())
     return [
         {"id": store_id, "name": name}
         for store_id, name in sorted(directory.stores.items(), key=lambda store: store[1].casefold())
+        if query in store_id or query in _store_search_text(name)
     ]
 
 

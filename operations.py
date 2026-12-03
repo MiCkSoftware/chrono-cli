@@ -7,7 +7,7 @@ import client as cd
 
 def run_operation(name: str, args: dict) -> tuple[str, int]:
     if name == "list":
-        return json.dumps(cd.list_stores(), ensure_ascii=False, indent=2), 0
+        return json.dumps(cd.list_stores(" ".join(args["query"])), ensure_ascii=False, indent=2), 0
 
     session = cd.load_session()
     if name == "cart":
