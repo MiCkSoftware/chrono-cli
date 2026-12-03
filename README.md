@@ -22,7 +22,7 @@ chrono-cli list cesson
 chrono-cli auth --store 1031
 ```
 
-`list` returns the names and IDs from the [public Chronodrive store directory](https://www.chronodrive.com/magasins-chronodrive) as JSON. It works before sign-in. Add a name or store ID to filter the results. Name matching ignores case and accents.
+`list` returns the names and IDs from the [public Chronodrive store directory](https://www.chronodrive.com/magasins-chronodrive). It works before sign-in. Add a name or store ID to filter the results. Name matching ignores case and accents.
 
 `auth` prompts for your Chronodrive email and hides the password as you type. If you omit `--store`, it prompts for a pickup store ID. Your credentials are used for that sign-in and are never saved. The CLI caches the bearer token, store and customer ID in `~/.chrono-cli/session.json` with owner-only permissions. Run `chrono-cli auth` again to renew an expired session or select a different store.
 
@@ -36,6 +36,16 @@ chrono-cli remove PRODUCT_ID
 chrono-cli clear --yes
 ```
 
-Use the `productId` from the search results when adding or removing items. The default quantity is one. Search results and nonempty carts are printed as JSON. Failures produce a nonzero exit status.
+Use the `productId` from the search results when adding or removing items. The default quantity is one. Failures produce a nonzero exit status.
+
+## Output for scripts and agents
+
+Commands display Rich tables or status messages by default. Pass `--json` for JSON on stdout. Store listings are arrays, searches return `query` and `results`, and carts return `items` and `total`, including for an empty cart. Prompts and errors go to stderr. Check the exit status before using the result.
+
+```sh
+chrono-cli list cesson --json
+chrono-cli search "tomates cerises" --json
+chrono-cli cart --json
+```
 
 This project is forked from [y-vex/chronodrive-mcp](https://github.com/y-vex/chronodrive-mcp). Open pull requests in the upstream repository for changes to its MCP server.
