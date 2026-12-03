@@ -4,7 +4,6 @@ version = "0.1.0"
 description = "Command-line interface for Chronodrive"
 requires-python = ">=3.11"
 dependencies = [
-    "playwright>=1.50",
     "requests>=2.31.0",
 ]
 
@@ -12,7 +11,7 @@ dependencies = [
 chrono-cli = "cli:main"
 
 [tool.setuptools]
-py-modules = ["cli", "client", "operations", "browser_auth"]
+py-modules = ["cli", "client", "operations"]
 
 [build-system]
 requires = ["setuptools>=61"]

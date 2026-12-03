@@ -6,13 +6,6 @@ import client as cd
 
 
 def run_operation(name: str, args: dict) -> tuple[str, int]:
-    if name == "auth":
-        from browser_auth import authenticate
-
-        store = args["store"]
-        session = authenticate(str(store) if store is not None else None)
-        return f"Signed in for store {session['store_id']}.", 0
-
     if name == "list":
         return json.dumps(cd.list_stores(), ensure_ascii=False, indent=2), 0
 

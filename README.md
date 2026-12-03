@@ -4,7 +4,7 @@ Search for products and manage your Chronodrive pickup cart from the terminal.
 
 ## Install
 
-You need Python 3.11 or later. Browser sign-in requires a graphical desktop and the Playwright build of Chromium.
+You need Python 3.11 or later.
 
 ```sh
 git clone https://github.com/MiCkSoftware/chrono-cli.git
@@ -12,19 +12,18 @@ cd chrono-cli
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
-python -m playwright install chromium
 ```
 
 ## Stores and sign-in
 
 ```sh
 chrono-cli list
-chrono-cli auth
+chrono-cli auth --store 1031
 ```
 
 `list` returns the names and IDs from the [public Chronodrive store directory](https://www.chronodrive.com/magasins-chronodrive) as JSON. It works before sign-in.
 
-`auth` opens Chronodrive in a temporary Chromium session. Sign in on the website, select a pickup store, and open the cart. The CLI closes the browser when the session is ready. It saves the selected store and the active session token in `~/.chrono-cli/session.json` with owner-only permissions. You enter your email and password on the Chronodrive website. To wait for a specific store, use its ID from the directory, for example `chrono-cli auth --store 1031`. Run `chrono-cli auth` again to switch stores or renew an expired session.
+`auth` prompts for your Chronodrive email and hides the password as you type. If you omit `--store`, it prompts for a pickup store ID. Your credentials are used for that sign-in and are never saved. The CLI caches the bearer token, store and customer ID in `~/.chrono-cli/session.json` with owner-only permissions. Run `chrono-cli auth` again to renew an expired session or select a different store.
 
 ## Shopping
 
