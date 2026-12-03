@@ -46,7 +46,9 @@ def render_result(console: Console, command: str, result: list | dict) -> None:
             return
         products = result["results"]
         chafa = shutil.which("chafa") if "imageUrl" in products[0] and console.is_terminal else None
-        for product in products:
+        for index, product in enumerate(products):
+            if index:
+                console.print()
             console.print(Rule(Text(product["name"], style="bold"), align="left", style="dim"))
             stock = product["stock"].replace("_", " ").capitalize()
             flags = ", ".join(flag for flag, enabled in product["flags"].items() if enabled)
@@ -66,11 +68,13 @@ def render_result(console: Console, command: str, result: list | dict) -> None:
             )
             console.print(details)
             if product["description"]:
+                console.print()
                 console.print(Text.assemble(("Description ", "dim"), product["description"]))
 
             if "imageUrl" not in product:
                 continue
             image_url = product["imageUrl"]
+            console.print()
             if not image_url:
                 console.print("No product image available.", style="dim")
                 continue
